@@ -7,7 +7,7 @@
 :root{color-scheme:light dark}
 body{font:14px system-ui,sans-serif;margin:0;padding:16px;display:flex;flex-wrap:wrap;gap:24px;justify-content:center}
 #view{width:min(600px,100%)}
-canvas{width:100%;aspect-ratio:1;border:1px solid #8886;cursor:move;touch-action:none}
+canvas{width:100%;aspect-ratio:1;cursor:move;touch-action:none}
 #panel{width:320px}
 fieldset{border:0;border-top:1px solid #8886;margin:0 0 12px;padding:8px 0}
 legend{font-weight:600;padding-right:8px}
@@ -24,7 +24,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px}
 <div id="view">
   <canvas id="c" width="900" height="900"></canvas>
   <label><input type="checkbox" id="bw"> Pratinjau hitam-putih (perkiraan)</label>
-  <div>Seret untuk geser, scroll untuk zoom. Bagian di luar cincin tidak ikut ke disc.</div>
+  <div>Seret untuk geser, scroll untuk zoom. Skala sesuai disc 12 cm: lubang 15 mm, abu-abu tidak bisa digambar.</div>
 </div>
 
 <div id="panel">
@@ -66,8 +66,7 @@ const preset = () => presets[$("type").value]?.find(p => p.id === $("preset").va
 // Gambar + semua editan ke kanvas persegi. Sisi kanvas = diameter luar area gambar.
 function compose(g, size) {
   g.save();
-  g.fillStyle = $("bg").value;
-  g.fillRect(0, 0, size, size);
+  g.clearRect(0, 0, size, size);
   if (img) {
     const fit = size / Math.max(img.width, img.height) * val("zoom") / 100;
     g.translate(size/2 + pos.x*size, size/2 + pos.y*size);
@@ -96,7 +95,8 @@ function adjust(g, size) {
     for (let y = r; y < size - r; y++)
       for (let x = r; x < size - r; x++) {
         const i = y*size + x;
-        gray[i] = src[i] + k * (src[i] - (src[i-r] + src[i+r] + src[i-r*size] + src[i+r*size]) / 4);
+        const px = j => d[j*4+3] ? src[j] : src[i];       // tepi foto: abaikan area kosong
+        gray[i] = src[i] + k * (src[i] - (px(i-r) + px(i+r) + px(i-r*size) + px(i+r*size)) / 4);
       }
   }
   const con = val("contrast"), f = (259*(con*2.55+255)) / (255*(259-con*2.55));
@@ -109,34 +109,57 @@ function adjust(g, size) {
   for (let i = 0; i < gray.length; i++) {
     const v = lut[Math.max(0, Math.min(255, Math.round(gray[i])))];
     d[i*4] = d[i*4+1] = d[i*4+2] = v;
-    d[i*4+3] = 255;
   }
   g.putImageData(id, 0, 0);
+  g.save();                                  // latar dipasang setelah filter
+  g.globalCompositeOperation = "destination-over";
+  g.fillStyle = $("bg").value;
+  g.fillRect(0, 0, size, size);
+  g.restore();
 }
 
-function ditherPreview(size) {              // Floyd-Steinberg, hanya untuk pratinjau
-  const id = ctx.getImageData(0, 0, size, size), d = id.data, g = toGray(d), s = val("dither");
+function ditherPreview(g2, size) {         // Floyd-Steinberg, hanya untuk pratinjau
+  const id = g2.getImageData(0, 0, size, size), d = id.data, g = toGray(d), s = val("dither");
   for (let i = 0; i < g.length; i++) {
     const n = g[i] < 128 ? 0 : 255, e = (g[i] - n) * s;
     d[i*4] = d[i*4+1] = d[i*4+2] = n;
     g[i+1] += e*7/16; g[i+size-1] += e*3/16; g[i+size] += e*5/16; g[i+size+1] += e/16;
   }
-  ctx.putImageData(id, 0, 0);
+  g2.putImageData(id, 0, 0);
+}
+
+// Ukuran fisik disc 12 cm (mm)
+const DISC_R = 60, HOLE_R = 7.5;
+const art = document.createElement("canvas"), actx = art.getContext("2d", {willReadFrequently:true});
+let artScale = 1;                           // lebar area gambar / lebar pratinjau
+
+function ring(r1, r2, color) {
+  const h = c.width/2;
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(h, h, r2, 0, 2*Math.PI); ctx.arc(h, h, r1, 0, 2*Math.PI, true); ctx.fill();
 }
 
 function draw() {
   cancelAnimationFrame(frame);
   frame = requestAnimationFrame(() => {
     document.querySelectorAll("input[type=range]").forEach(r => r.nextElementSibling.value = r.value);
-    compose(ctx, c.width);
-    adjust(ctx, c.width);
-    if ($("bw").checked) ditherPreview(c.width);
     const p = preset();
     if (!p) return;
-    const half = c.width/2, inner = half * p.innerRadiusMm / p.outerRadiusMm;
-    ctx.fillStyle = "rgba(90,90,90,.85)";
-    ctx.beginPath(); ctx.rect(0, 0, c.width, c.width); ctx.arc(half, half, half, 0, 7); ctx.fill("evenodd");
-    ctx.beginPath(); ctx.arc(half, half, inner, 0, 7); ctx.fill();
+    const px = c.width / (2*DISC_R);        // piksel per mm
+    artScale = p.outerRadiusMm / DISC_R;
+    art.width = art.height = Math.round(c.width * artScale);
+    compose(actx, art.width);
+    adjust(actx, art.width);
+    if ($("bw").checked) ditherPreview(actx, art.width);
+    ctx.clearRect(0, 0, c.width, c.width);
+    const off = (c.width - art.width) / 2;
+    ctx.drawImage(art, off, off);
+    ctx.globalCompositeOperation = "destination-in";   // potong jadi cincin area gambar
+    ring(p.innerRadiusMm*px, p.outerRadiusMm*px, "#000");
+    ctx.globalCompositeOperation = "source-over";
+    ring(p.outerRadiusMm*px, DISC_R*px, "#b8bcc2");    // bibir luar
+    ring(HOLE_R*px, p.innerRadiusMm*px, "#b8bcc2");    // hub
+    ring(17*px, 17.4*px, "#8b9097");                   // cincin penumpuk
   });
 }
 
@@ -180,7 +203,7 @@ $("type").onchange = fillPresets;
 c.onpointerdown = e => c.setPointerCapture(e.pointerId);
 c.onpointermove = e => {
   if (!c.hasPointerCapture(e.pointerId)) return;
-  pos.x += e.movementX / c.clientWidth; pos.y += e.movementY / c.clientWidth; draw();
+  pos.x += e.movementX / c.clientWidth / artScale; pos.y += e.movementY / c.clientWidth / artScale; draw();
 };
 c.onwheel = e => { e.preventDefault(); $("zoom").value = val("zoom") * (e.deltaY < 0 ? 1.05 : .95) + (e.deltaY < 0 ? 1 : 0); draw(); };
 $("reset").onclick = () => {
@@ -191,11 +214,12 @@ $("auto").onclick = () => {                   // regangkan 1%-99% di dalam cinci
   const p = preset(); if (!img || !p) return;
   const s = 300, t = new OffscreenCanvas(s, s).getContext("2d");
   compose(t, s);
-  const g = toGray(t.getImageData(0, 0, s, s).data), hist = [];
+  const px = t.getImageData(0, 0, s, s).data, g = toGray(px), hist = [];
   for (let i = 0; i < g.length; i++) {
     const r = Math.hypot(i % s - s/2, Math.floor(i/s) - s/2) / (s/2);
-    if (r <= 1 && r >= p.innerRadiusMm / p.outerRadiusMm) hist.push(g[i]);
+    if (px[i*4+3] > 200 && r <= 1 && r >= p.innerRadiusMm / p.outerRadiusMm) hist.push(g[i]);
   }
+  if (!hist.length) return;
   hist.sort((a,b) => a-b);
   const gm = 100 / val("gamma"), map = v => 255 * Math.pow(v/255, gm);
   const lo = map(hist[Math.floor(hist.length*.01)]), hi = map(hist[Math.floor(hist.length*.99)]);
