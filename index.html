@@ -24,12 +24,15 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px}
 <div id="view">
   <canvas id="c" width="900" height="900"></canvas>
   <label><input type="checkbox" id="bw"> Pratinjau hitam-putih (perkiraan)</label>
-  <div>Seret untuk geser, scroll untuk zoom. Skala sesuai disc 12 cm: lubang 15 mm, abu-abu tidak bisa digambar.</div>
+  <div>Klik gambar untuk pilih, seret untuk geser, scroll untuk zoom. Skala sesuai disc 12 cm: lubang 15 mm, abu-abu tidak bisa digambar.</div>
 </div>
 
 <div id="panel">
   <fieldset><legend>Gambar</legend>
-    <input type="file" id="file" accept="image/*">
+    <input type="file" id="file" accept="image/*" multiple>
+    <select id="layers" size="4" style="width:100%;margin:8px 0 4px"></select>
+    <button id="up">Naik</button> <button id="down">Turun</button> <button id="del">Hapus</button>
+    <div style="margin-top:6px">Pengaturan di bawah berlaku untuk gambar terpilih.</div>
     <div id="sliders"></div>
     <label><input type="checkbox" id="invert"> Balik warna</label>
     <label><input type="checkbox" id="mirror"> Cermin horizontal</label>
@@ -58,23 +61,39 @@ for (const [id,name,min,max,val] of defs)
   $("sliders").insertAdjacentHTML("beforeend",
     `<label><span>${name}</span><input type="range" id="${id}" min="${min}" max="${max}" value="${val}"><output></output></label>`);
 
-let img = null, pos = {x:0, y:0}, presets = {}, frame = 0, poll = 0;
+let layers = [], cur = null, presets = {}, frame = 0, poll = 0;   // layers: indeks akhir = paling atas
+const fresh = () => ({x:0, y:0, ...Object.fromEntries(defs.map(d => [d[0], d[4]])), mirror:false, invert:false});
+const work = document.createElement("canvas"), wctx = work.getContext("2d", {willReadFrequently:true});
 const c = $("c"), ctx = c.getContext("2d", {willReadFrequently:true});
 const val = id => Number($(id).value);
 const preset = () => presets[$("type").value]?.find(p => p.id === $("preset").value);
 
-// Gambar + semua editan ke kanvas persegi. Sisi kanvas = diameter luar area gambar.
+// Posisi + ukuran satu gambar di kanvas. Sisi kanvas = diameter luar area gambar.
+function place(g, l, size) {
+  const fit = size / Math.max(l.img.width, l.img.height) * l.zoom / 100;
+  g.translate(size/2 + l.x*size, size/2 + l.y*size);
+  g.rotate(l.rot * Math.PI / 180);
+  g.scale(l.mirror ? -fit : fit, fit);
+}
+
+// Tiap gambar difilter sendiri, lalu ditumpuk. Latar dipasang paling akhir.
 function compose(g, size) {
-  g.save();
   g.clearRect(0, 0, size, size);
-  if (img) {
-    const fit = size / Math.max(img.width, img.height) * val("zoom") / 100;
-    g.translate(size/2 + pos.x*size, size/2 + pos.y*size);
-    g.rotate(val("rot") * Math.PI / 180);
-    g.scale($("mirror").checked ? -fit : fit, fit);
-    g.imageSmoothingQuality = "high";
-    g.drawImage(img, -img.width/2, -img.height/2);
+  work.width = work.height = size;
+  for (const l of layers) {
+    wctx.save();
+    wctx.clearRect(0, 0, size, size);
+    place(wctx, l, size);
+    wctx.imageSmoothingQuality = "high";
+    wctx.drawImage(l.img, -l.img.width/2, -l.img.height/2);
+    wctx.restore();
+    adjust(wctx, size, l);
+    g.drawImage(work, 0, 0);
   }
+  g.save();
+  g.globalCompositeOperation = "destination-over";
+  g.fillStyle = $("bg").value;
+  g.fillRect(0, 0, size, size);
   g.restore();
 }
 
@@ -85,10 +104,10 @@ function toGray(data) {
   return out;
 }
 
-function adjust(g, size) {
+function adjust(g, size, l) {
   const id = g.getImageData(0, 0, size, size), d = id.data;
   let gray = toGray(d);
-  const k = val("sharp") / 100;
+  const k = l.sharp / 100;
   if (k) {                                   // unsharp 4 tetangga, radius ikut ukuran
     const r = Math.max(1, Math.round(size / 900)), src = gray;
     gray = src.slice();
@@ -99,11 +118,11 @@ function adjust(g, size) {
         gray[i] = src[i] + k * (src[i] - (px(i-r) + px(i+r) + px(i-r*size) + px(i+r*size)) / 4);
       }
   }
-  const con = val("contrast"), f = (259*(con*2.55+255)) / (255*(259-con*2.55));
-  const lut = new Uint8ClampedArray(256), inv = $("invert").checked;
+  const con = l.contrast, f = (259*(con*2.55+255)) / (255*(259-con*2.55));
+  const lut = new Uint8ClampedArray(256), inv = l.invert;
   for (let v = 0; v < 256; v++) {
-    let o = 255 * Math.pow(v/255, 100/val("gamma"));
-    o = f*(o-128) + 128 + val("bright")*1.275;
+    let o = 255 * Math.pow(v/255, 100/l.gamma);
+    o = f*(o-128) + 128 + l.bright*1.275;
     lut[v] = inv ? 255 - Math.max(0, Math.min(255, o)) : o;
   }
   for (let i = 0; i < gray.length; i++) {
@@ -111,11 +130,6 @@ function adjust(g, size) {
     d[i*4] = d[i*4+1] = d[i*4+2] = v;
   }
   g.putImageData(id, 0, 0);
-  g.save();                                  // latar dipasang setelah filter
-  g.globalCompositeOperation = "destination-over";
-  g.fillStyle = $("bg").value;
-  g.fillRect(0, 0, size, size);
-  g.restore();
 }
 
 function ditherPreview(g2, size) {         // Floyd-Steinberg, hanya untuk pratinjau
@@ -149,7 +163,6 @@ function draw() {
     artScale = p.outerRadiusMm / DISC_R;
     art.width = art.height = Math.round(c.width * artScale);
     compose(actx, art.width);
-    adjust(actx, art.width);
     if ($("bw").checked) ditherPreview(actx, art.width);
     ctx.clearRect(0, 0, c.width, c.width);
     const off = (c.width - art.width) / 2;
@@ -179,7 +192,7 @@ async function status() {
   const j = await (await fetch("/status")).json();
   const running = j.state === "running";
   $("bar").hidden = !running; $("cancel").hidden = !running;
-  $("go").disabled = running || !img;
+  $("go").disabled = running || !layers.length;
   $("open").hidden = j.state !== "done";
   $("bar").value = j.percent;
   if (running) $("msg").textContent = `Memproses ${j.percent.toFixed(0)}%`;
@@ -191,29 +204,75 @@ async function status() {
   if (running) poll = setTimeout(status, 1000);
 }
 
+// Daftar gambar (paling atas ditampilkan paling atas) + isi kontrol dari gambar terpilih
+function refresh() {
+  $("layers").replaceChildren(...layers.map((l, i) => new Option(l.name, i, false, l === cur)).reverse());
+  const v = cur || fresh();
+  for (const [id] of defs) $(id).value = v[id];
+  $("invert").checked = v.invert; $("mirror").checked = v.mirror;
+  draw(); status();
+}
+
 $("file").onchange = async e => {
-  if (!e.target.files[0]) return;
-  try { img = await createImageBitmap(e.target.files[0]); }
-  catch { $("msg").textContent = "Format gambar tidak didukung. Pakai PNG/JPG."; return; }
-  pos = {x:0, y:0}; draw(); status();
+  for (const f of e.target.files) {
+    try { cur = {img: await createImageBitmap(f), name: f.name, ...fresh()}; layers.push(cur); }
+    catch { $("msg").textContent = `${f.name}: format tidak didukung. Pakai PNG/JPG.`; }
+  }
+  e.target.value = "";                       // file yang sama bisa ditambah lagi
+  refresh();
 };
+$("layers").onchange = () => { cur = layers[val("layers")]; refresh(); };
+function move(step) {
+  const i = layers.indexOf(cur), j = i + step;
+  if (i < 0 || j < 0 || j >= layers.length) return;
+  [layers[i], layers[j]] = [layers[j], layers[i]]; refresh();
+}
+$("up").onclick = () => move(1);
+$("down").onclick = () => move(-1);
+$("del").onclick = () => {
+  const i = layers.indexOf(cur);
+  if (i < 0) return;
+  layers.splice(i, 1); cur = layers[Math.min(i, layers.length - 1)] || null; refresh();
+};
+for (const [id] of defs) $(id).addEventListener("input", () => { if (cur) cur[id] = val(id); });
+for (const id of ["invert", "mirror"]) $(id).addEventListener("input", () => { if (cur) cur[id] = $(id).checked; });
+
 document.querySelectorAll("#panel input[type=range], #invert, #mirror, #bg, #bw, #preset")
   .forEach(el => el.addEventListener("input", draw));
 $("type").onchange = fillPresets;
-c.onpointerdown = e => c.setPointerCapture(e.pointerId);
+// Gambar teratas di bawah kursor
+function pick(e) {
+  const box = c.getBoundingClientRect(), size = art.width, off = (c.width - size) / 2;
+  const x = (e.clientX - box.left) / box.width * c.width - off;
+  const y = (e.clientY - box.top) / box.height * c.height - off;
+  return [...layers].reverse().find(l => {
+    actx.save(); place(actx, l, size);
+    actx.beginPath(); actx.rect(-l.img.width/2, -l.img.height/2, l.img.width, l.img.height);
+    actx.restore();
+    return actx.isPointInPath(x, y);
+  });
+}
+c.onpointerdown = e => {
+  const hit = pick(e);
+  if (hit && hit !== cur) { cur = hit; refresh(); }
+  c.setPointerCapture(e.pointerId);
+};
 c.onpointermove = e => {
-  if (!c.hasPointerCapture(e.pointerId)) return;
-  pos.x += e.movementX / c.clientWidth / artScale; pos.y += e.movementY / c.clientWidth / artScale; draw();
+  if (!cur || !c.hasPointerCapture(e.pointerId)) return;
+  cur.x += e.movementX / c.clientWidth / artScale; cur.y += e.movementY / c.clientWidth / artScale; draw();
 };
-c.onwheel = e => { e.preventDefault(); $("zoom").value = val("zoom") * (e.deltaY < 0 ? 1.05 : .95) + (e.deltaY < 0 ? 1 : 0); draw(); };
-$("reset").onclick = () => {
-  for (const [id,,,,v] of defs) $(id).value = v;
-  $("invert").checked = $("mirror").checked = false; pos = {x:0, y:0}; draw();
+c.onwheel = e => {
+  e.preventDefault();
+  if (!cur) return;
+  $("zoom").value = cur.zoom * (e.deltaY < 0 ? 1.05 : .95) + (e.deltaY < 0 ? 1 : 0);
+  cur.zoom = val("zoom"); draw();
 };
-$("auto").onclick = () => {                   // regangkan 1%-99% di dalam cincin
-  const p = preset(); if (!img || !p) return;
+$("reset").onclick = () => { if (cur) Object.assign(cur, fresh()); refresh(); };
+$("auto").onclick = () => {                   // regangkan 1%-99% bagian gambar terpilih di dalam cincin
+  const p = preset(); if (!cur || !p) return;
   const s = 300, t = new OffscreenCanvas(s, s).getContext("2d");
-  compose(t, s);
+  place(t, cur, s);
+  t.drawImage(cur.img, -cur.img.width/2, -cur.img.height/2);
   const px = t.getImageData(0, 0, s, s).data, g = toGray(px), hist = [];
   for (let i = 0; i < g.length; i++) {
     const r = Math.hypot(i % s - s/2, Math.floor(i/s) - s/2) / (s/2);
@@ -221,14 +280,15 @@ $("auto").onclick = () => {                   // regangkan 1%-99% di dalam cinci
   }
   if (!hist.length) return;
   hist.sort((a,b) => a-b);
-  const gm = 100 / val("gamma"), map = v => 255 * Math.pow(v/255, gm);
+  const gm = 100 / cur.gamma, map = v => 255 * Math.pow(v/255, gm);
   const lo = map(hist[Math.floor(hist.length*.01)]), hi = map(hist[Math.floor(hist.length*.99)]);
   if (hi - lo < 1) return;
   const f = 255 / (hi - lo), con = 259*255*(f-1) / (259 + 255*f) / 2.55;
   $("contrast").value = Math.max(-100, Math.min(100, con));
-  const used = val("contrast")*2.55, real = (259*(used+255)) / (255*(259-used));
+  cur.contrast = val("contrast");
+  const used = cur.contrast*2.55, real = (259*(used+255)) / (255*(259-used));
   $("bright").value = Math.max(-100, Math.min(100, real * (128 - (lo+hi)/2) / 1.275));
-  draw();
+  cur.bright = val("bright"); draw();
 };
 $("save").onclick = async () => {
   try { $("cli").value = (await post("/cli", $("cli").value)).cli; $("msg").textContent = "Tersimpan."; }
@@ -238,7 +298,7 @@ $("go").onclick = async () => {
   $("go").disabled = true; $("msg").textContent = "Menyiapkan gambar...";
   try {
     const big = new OffscreenCanvas(4096, 4096), g = big.getContext("2d", {willReadFrequently:true});
-    compose(g, 4096); adjust(g, 4096);
+    compose(g, 4096);
     const png = await big.convertToBlob({type:"image/png"});
     await post(`/generate?type=${$("type").value}&preset=${$("preset").value}&dither=${val("dither")}`, png);
     status();
