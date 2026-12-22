@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Disc GUI</title>
+<style>
+:root{color-scheme:light dark}
+body{font:14px system-ui,sans-serif;margin:0;padding:16px;display:flex;flex-wrap:wrap;gap:24px;justify-content:center}
+#view{width:min(600px,100%)}
+canvas{width:100%;aspect-ratio:1;border:1px solid #8886;cursor:move;touch-action:none}
+#panel{width:320px}
+fieldset{border:0;border-top:1px solid #8886;margin:0 0 12px;padding:8px 0}
+legend{font-weight:600;padding-right:8px}
+label{display:flex;gap:8px;align-items:center;margin:6px 0}
+label span{width:90px;flex:none}
+input[type=range],select,input[type=text]{flex:1;min-width:0}
+output{width:36px;text-align:right}
+button{font:inherit;padding:6px 12px}
+progress{width:100%}
+pre{white-space:pre-wrap;word-break:break-all;font-size:12px}
+[hidden]{display:none!important}
+</style>
+
+<div id="view">
+  <canvas id="c" width="900" height="900"></canvas>
+  <label><input type="checkbox" id="bw"> Pratinjau hitam-putih (perkiraan)</label>
+  <div>Seret untuk geser, scroll untuk zoom. Bagian di luar cincin tidak ikut ke disc.</div>
+</div>
+
+<div id="panel">
+  <fieldset><legend>Gambar</legend>
+    <input type="file" id="file" accept="image/*">
+    <div id="sliders"></div>
+    <label><input type="checkbox" id="invert"> Balik warna</label>
+    <label><input type="checkbox" id="mirror"> Cermin horizontal</label>
+    <label><span>Latar</span><select id="bg"><option value="#ffffff">Putih</option><option value="#000000">Hitam</option></select></label>
+    <button id="auto">Kontras otomatis</button> <button id="reset">Reset</button>
+  </fieldset>
+  <fieldset><legend>Disc</legend>
+    <label><span>Jenis</span><select id="type"><option value="cd">CD (WAV + CUE)</option><option value="dvd">DVD (ISO)</option><option value="bluRay">Blu-ray (ISO)</option></select></label>
+    <label><span>Preset</span><select id="preset"></select></label>
+    <label><span>Dither</span><input type="range" id="dither" min="0" max="1" step="0.05" value="1"><output></output></label>
+  </fieldset>
+  <fieldset><legend>CLI</legend>
+    <label><input type="text" id="cli" placeholder="/lokasi/disc-image-studio"><button id="save">Simpan</button></label>
+  </fieldset>
+  <button id="go" disabled>Export</button> <button id="cancel" hidden>Batal</button>
+  <progress id="bar" max="100" value="0" hidden></progress>
+  <pre id="msg"></pre>
+  <button id="open" hidden>Buka folder hasil</button>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const defs = [["zoom","Zoom",10,400,100],["rot","Putar",-180,180,0],["bright","Terang",-100,100,0],
+  ["contrast","Kontras",-100,100,0],["gamma","Gamma",30,300,100],["sharp","Tajam",0,200,0]];
+for (const [id,name,min,max,val] of defs)
+  $("sliders").insertAdjacentHTML("beforeend",
+    `<label><span>${name}</span><input type="range" id="${id}" min="${min}" max="${max}" value="${val}"><output></output></label>`);
+
+let img = null, pos = {x:0, y:0}, presets = {}, frame = 0, poll = 0;
+const c = $("c"), ctx = c.getContext("2d", {willReadFrequently:true});
+const val = id => Number($(id).value);
+const preset = () => presets[$("type").value]?.find(p => p.id === $("preset").value);
+
+// Gambar + semua editan ke kanvas persegi. Sisi kanvas = diameter luar area gambar.
+function compose(g, size) {
+  g.save();
+  g.fillStyle = $("bg").value;
+  g.fillRect(0, 0, size, size);
+  if (img) {
+    const fit = size / Math.max(img.width, img.height) * val("zoom") / 100;
+    g.translate(size/2 + pos.x*size, size/2 + pos.y*size);
+    g.rotate(val("rot") * Math.PI / 180);
+    g.scale($("mirror").checked ? -fit : fit, fit);
+    g.imageSmoothingQuality = "high";
+    g.drawImage(img, -img.width/2, -img.height/2);
+  }
+  g.restore();
+}
+
+function toGray(data) {
+  const out = new Float32Array(data.length / 4);
+  for (let i = 0; i < out.length; i++)
+    out[i] = .2126*data[i*4] + .7152*data[i*4+1] + .0722*data[i*4+2];
+  return out;
+}
+
+function adjust(g, size) {
+  const id = g.getImageData(0, 0, size, size), d = id.data;
+  let gray = toGray(d);
+  const k = val("sharp") / 100;
+  if (k) {                                   // unsharp 4 tetangga, radius ikut ukuran
+    const r = Math.max(1, Math.round(size / 900)), src = gray;
+    gray = src.slice();
+    for (let y = r; y < size - r; y++)
+      for (let x = r; x < size - r; x++) {
+        const i = y*size + x;
+        gray[i] = src[i] + k * (src[i] - (src[i-r] + src[i+r] + src[i-r*size] + src[i+r*size]) / 4);
+      }
+  }
+  const con = val("contrast"), f = (259*(con*2.55+255)) / (255*(259-con*2.55));
+  const lut = new Uint8ClampedArray(256), inv = $("invert").checked;
+  for (let v = 0; v < 256; v++) {
+    let o = 255 * Math.pow(v/255, 100/val("gamma"));
+    o = f*(o-128) + 128 + val("bright")*1.275;
+    lut[v] = inv ? 255 - Math.max(0, Math.min(255, o)) : o;
+  }
+  for (let i = 0; i < gray.length; i++) {
+    const v = lut[Math.max(0, Math.min(255, Math.round(gray[i])))];
+    d[i*4] = d[i*4+1] = d[i*4+2] = v;
+    d[i*4+3] = 255;
+  }
+  g.putImageData(id, 0, 0);
+}
+
+function ditherPreview(size) {              // Floyd-Steinberg, hanya untuk pratinjau
+  const id = ctx.getImageData(0, 0, size, size), d = id.data, g = toGray(d), s = val("dither");
+  for (let i = 0; i < g.length; i++) {
+    const n = g[i] < 128 ? 0 : 255, e = (g[i] - n) * s;
+    d[i*4] = d[i*4+1] = d[i*4+2] = n;
+    g[i+1] += e*7/16; g[i+size-1] += e*3/16; g[i+size] += e*5/16; g[i+size+1] += e/16;
+  }
+  ctx.putImageData(id, 0, 0);
+}
+
+function draw() {
+  cancelAnimationFrame(frame);
+  frame = requestAnimationFrame(() => {
+    document.querySelectorAll("input[type=range]").forEach(r => r.nextElementSibling.value = r.value);
+    compose(ctx, c.width);
+    adjust(ctx, c.width);
+    if ($("bw").checked) ditherPreview(c.width);
+    const p = preset();
+    if (!p) return;
+    const half = c.width/2, inner = half * p.innerRadiusMm / p.outerRadiusMm;
+    ctx.fillStyle = "rgba(90,90,90,.85)";
+    ctx.beginPath(); ctx.rect(0, 0, c.width, c.width); ctx.arc(half, half, half, 0, 7); ctx.fill("evenodd");
+    ctx.beginPath(); ctx.arc(half, half, inner, 0, 7); ctx.fill();
+  });
+}
+
+async function post(url, body) {
+  const r = await fetch(url, {method:"POST", headers:{"X-Disc-Gui":"1"}, body});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error);
+  return j;
+}
+
+function fillPresets() {
+  $("preset").replaceChildren(...presets[$("type").value].map(p => new Option(p.id, p.id)));
+  draw();
+}
+
+async function status() {
+  const j = await (await fetch("/status")).json();
+  const running = j.state === "running";
+  $("bar").hidden = !running; $("cancel").hidden = !running;
+  $("go").disabled = running || !img;
+  $("open").hidden = j.state !== "done";
+  $("bar").value = j.percent;
+  if (running) $("msg").textContent = `Memproses ${j.percent.toFixed(0)}%`;
+  if (j.state === "done") $("msg").textContent = `Selesai.\n${j.folder}\n` +
+    j.files.map(f => `${f.name} (${(f.size/1e6).toFixed(1)} MB)`).join("\n");
+  if (j.state === "error") $("msg").textContent = "Gagal:\n" + j.log.join("\n");
+  if (j.state === "cancelled") $("msg").textContent = "Dibatalkan.";
+  clearTimeout(poll);
+  if (running) poll = setTimeout(status, 1000);
+}
+
+$("file").onchange = async e => {
+  if (!e.target.files[0]) return;
+  try { img = await createImageBitmap(e.target.files[0]); }
+  catch { $("msg").textContent = "Format gambar tidak didukung. Pakai PNG/JPG."; return; }
+  pos = {x:0, y:0}; draw(); status();
+};
+document.querySelectorAll("#panel input[type=range], #invert, #mirror, #bg, #bw, #preset")
+  .forEach(el => el.addEventListener("input", draw));
+$("type").onchange = fillPresets;
+c.onpointerdown = e => c.setPointerCapture(e.pointerId);
+c.onpointermove = e => {
+  if (!c.hasPointerCapture(e.pointerId)) return;
+  pos.x += e.movementX / c.clientWidth; pos.y += e.movementY / c.clientWidth; draw();
+};
+c.onwheel = e => { e.preventDefault(); $("zoom").value = val("zoom") * (e.deltaY < 0 ? 1.05 : .95) + (e.deltaY < 0 ? 1 : 0); draw(); };
+$("reset").onclick = () => {
+  for (const [id,,,,v] of defs) $(id).value = v;
+  $("invert").checked = $("mirror").checked = false; pos = {x:0, y:0}; draw();
+};
+$("auto").onclick = () => {                   // regangkan 1%-99% di dalam cincin
+  const p = preset(); if (!img || !p) return;
+  const s = 300, t = new OffscreenCanvas(s, s).getContext("2d");
+  compose(t, s);
+  const g = toGray(t.getImageData(0, 0, s, s).data), hist = [];
+  for (let i = 0; i < g.length; i++) {
+    const r = Math.hypot(i % s - s/2, Math.floor(i/s) - s/2) / (s/2);
+    if (r <= 1 && r >= p.innerRadiusMm / p.outerRadiusMm) hist.push(g[i]);
+  }
+  hist.sort((a,b) => a-b);
+  const gm = 100 / val("gamma"), map = v => 255 * Math.pow(v/255, gm);
+  const lo = map(hist[Math.floor(hist.length*.01)]), hi = map(hist[Math.floor(hist.length*.99)]);
+  if (hi - lo < 1) return;
+  const f = 255 / (hi - lo), con = 259*255*(f-1) / (259 + 255*f) / 2.55;
+  $("contrast").value = Math.max(-100, Math.min(100, con));
+  const used = val("contrast")*2.55, real = (259*(used+255)) / (255*(259-used));
+  $("bright").value = Math.max(-100, Math.min(100, real * (128 - (lo+hi)/2) / 1.275));
+  draw();
+};
+$("save").onclick = async () => {
+  try { $("cli").value = (await post("/cli", $("cli").value)).cli; $("msg").textContent = "Tersimpan."; }
+  catch (e) { $("msg").textContent = e.message; }
+};
+$("go").onclick = async () => {
+  $("go").disabled = true; $("msg").textContent = "Menyiapkan gambar...";
+  try {
+    const big = new OffscreenCanvas(4096, 4096), g = big.getContext("2d", {willReadFrequently:true});
+    compose(g, 4096); adjust(g, 4096);
+    const png = await big.convertToBlob({type:"image/png"});
+    await post(`/generate?type=${$("type").value}&preset=${$("preset").value}&dither=${val("dither")}`, png);
+    status();
+  } catch (e) { $("msg").textContent = e.message; $("go").disabled = false; }
+};
+$("cancel").onclick = () => post("/cancel").then(status);
+$("open").onclick = () => post("/open");
+
+fetch("/info").then(r => r.json()).then(j => {
+  presets = j.presets; $("cli").value = j.cli; fillPresets(); status();
+});
+</script>
+</html>

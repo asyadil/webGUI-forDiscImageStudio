@@ -1,0 +1,446 @@
+{
+ "cd": [
+  {
+   "id": "cd-80",
+   "displayName": "标准 80min CD",
+   "sectors": 359849,
+   "usableSectors": 359847,
+   "innerRadiusMm": 24.5,
+   "outerRadiusMm": 56.8,
+   "linearVelocityMmPerSecond": 1200
+  },
+  {
+   "id": "ritek-medical-aqua",
+   "displayName": "铼德医疗水蓝盘",
+   "sectors": 359845,
+   "usableSectors": 359843,
+   "innerRadiusMm": 24.911275,
+   "outerRadiusMm": 57.931155,
+   "linearVelocityMmPerSecond": 1200
+  },
+  {
+   "id": "verbatim-azo-43438",
+   "displayName": "威宝 CD-R AZO (43438)",
+   "sectors": 359848,
+   "usableSectors": 359846,
+   "innerRadiusMm": 24.837775,
+   "outerRadiusMm": 58.020875,
+   "linearVelocityMmPerSecond": 1200
+  },
+  {
+   "id": "verbatim-cd-r-cmc-43437",
+   "displayName": "威宝 CD-R (43437)",
+   "sectors": 359844,
+   "usableSectors": 359842,
+   "innerRadiusMm": 25.276695314511183,
+   "outerRadiusMm": 58.28331180050753,
+   "linearVelocityMmPerSecond": 1200,
+   "pitchLinear": 1.818049428951311e-06,
+   "pitchQuadratic": -5.371325322078022e-05,
+   "pitchCubic": 5.1347252495180696e-05
+  },
+  {
+   "id": "verbatim-cd-r-cmc-97-26-66",
+   "displayName": "威宝 CD-R CMC (97m26s66f)",
+   "sectors": 359844,
+   "usableSectors": 359842,
+   "innerRadiusMm": 25.279875,
+   "outerRadiusMm": 58.284625,
+   "linearVelocityMmPerSecond": 1200
+  },
+  {
+   "id": "verbatim-cd-rw-43480",
+   "displayName": "威宝 CD-RW (43480)",
+   "sectors": 359849,
+   "usableSectors": 359847,
+   "innerRadiusMm": 24.848239635686063,
+   "outerRadiusMm": 58.04108441549514,
+   "linearVelocityMmPerSecond": 1200,
+   "pitchLinear": -6.950098231109995e-06,
+   "pitchQuadratic": -1.7729155165195826e-05,
+   "pitchCubic": 1.630320478970918e-05
+  },
+  {
+   "id": "verbatim-cd-rw-95161",
+   "displayName": "威宝 CD-RW (95161)",
+   "sectors": 359849,
+   "usableSectors": 359847,
+   "innerRadiusMm": 24.848579307275145,
+   "outerRadiusMm": 58.041114090452396,
+   "linearVelocityMmPerSecond": 1200
+  },
+  {
+   "id": "ritek-cd-rw-excellent-x",
+   "displayName": "铼德 Excellent X CD-RW 4-12x",
+   "sectors": 359849,
+   "usableSectors": 359847,
+   "innerRadiusMm": 25.13942233836543,
+   "outerRadiusMm": 58.097242463883155,
+   "linearVelocityMmPerSecond": 1200,
+   "pitchLinear": -9.624619284235344e-05,
+   "pitchQuadratic": 0.00013222562142457413,
+   "pitchCubic": -6.971900102676915e-05
+  },
+  {
+   "id": "cd-74",
+   "displayName": "标准 74min CD",
+   "sectors": 333000,
+   "usableSectors": 332998,
+   "innerRadiusMm": 24.5,
+   "outerRadiusMm": 56.8,
+   "linearVelocityMmPerSecond": 1200
+  }
+ ],
+ "dvd": [
+  {
+   "id": "dvd-5-120mm",
+   "displayName": "标准 12cm 单层 DVD",
+   "totalSectors": 2295104,
+   "usableSectors": 2295104,
+   "innerRadiusMm": 24.0,
+   "outerRadiusMm": 58.0,
+   "channelBitLengthNm": 133.3
+  },
+  {
+   "id": "verbatim-dvd-r-azo-43533",
+   "displayName": "威宝 DVD-R AZO (43533)",
+   "totalSectors": 2297888,
+   "usableSectors": 2297888,
+   "innerRadiusMm": 23.991460627731737,
+   "outerRadiusMm": 57.964893657925366,
+   "channelBitLengthNm": 133.3,
+   "pitchLinear": -3.9256854319227684e-05,
+   "pitchQuadratic": 6.964795915429256e-05,
+   "pitchCubic": -4.670918950137523e-05
+  },
+  {
+   "id": "verbatim-dvd-r-azo-43523",
+   "displayName": "威宝 DVD-R AZO (43523)",
+   "totalSectors": 2297888,
+   "usableSectors": 2297888,
+   "innerRadiusMm": 23.991460627731737,
+   "outerRadiusMm": 57.964893657925366,
+   "channelBitLengthNm": 133.3,
+   "pitchLinear": -3.9256854319227684e-05,
+   "pitchQuadratic": 6.964795915429256e-05,
+   "pitchCubic": -4.670918950137523e-05
+  },
+  {
+   "id": "ritek-dvd-r-e-series",
+   "displayName": "铼德 DVD-R E时代系列",
+   "totalSectors": 2298496,
+   "usableSectors": 2297888,
+   "innerRadiusMm": 24.063109184084034,
+   "outerRadiusMm": 58.23373375457525,
+   "channelBitLengthNm": 133.3,
+   "pitchLinear": -3.2229430281730407e-06,
+   "pitchQuadratic": 1.0507210681810583e-05,
+   "pitchCubic": -8.562064227346657e-06
+  },
+  {
+   "id": "mrd-data-dvd-r-cmcmag-ae1",
+   "displayName": "Mr.DATA DVD-R 8X (CMC MAG. AE1)",
+   "totalSectors": 2297888,
+   "usableSectors": 2297888,
+   "innerRadiusMm": 23.9861614,
+   "outerRadiusMm": 57.961045,
+   "channelBitLengthNm": 133.3
+  },
+  {
+   "id": "ronever-dvd-r-cmcmag-am3",
+   "displayName": "RONEVER DVD-R 16X (CMC MAG. AM3)",
+   "totalSectors": 2297888,
+   "usableSectors": 2297888,
+   "innerRadiusMm": 23.9667913,
+   "outerRadiusMm": 57.9550043,
+   "channelBitLengthNm": 133.3,
+   "pitchLinear": 0.0011325572,
+   "pitchQuadratic": -0.0024193841,
+   "pitchCubic": 0.0015954637
+  },
+  {
+   "id": "vpl-dvd-r-mcc-03rg20",
+   "displayName": "VPL 魏派乐 DVD-R 白梅花 (MCC 03RG20)",
+   "totalSectors": 2297888,
+   "usableSectors": 2297888,
+   "innerRadiusMm": 24.012425302231147,
+   "outerRadiusMm": 58.07515066160717,
+   "channelBitLengthNm": 133.3,
+   "pitchLinear": 1.945230643188436e-05,
+   "pitchQuadratic": -3.931937476240587e-05,
+   "pitchCubic": 2.080399830394152e-05
+  },
+  {
+   "id": "philips-dvd-plus-r",
+   "displayName": "PHILIPS DVD+R",
+   "totalSectors": 2295104,
+   "usableSectors": 2295104,
+   "innerRadiusMm": 24.157723798864616,
+   "outerRadiusMm": 57.8810391592571,
+   "channelBitLengthNm": 133.3,
+   "pitchLinear": -0.00015487792452410765,
+   "pitchQuadratic": 0.0001962455822194293,
+   "pitchCubic": -8.668360288829188e-05
+  },
+  {
+   "id": "ritek-dvd-plus-r-e-series",
+   "displayName": "铼德 DVD+R E时代系列",
+   "totalSectors": 2295104,
+   "usableSectors": 2295104,
+   "innerRadiusMm": 24.048201325754512,
+   "outerRadiusMm": 58.02648816120639,
+   "channelBitLengthNm": 133.3,
+   "pitchLinear": 4.448895078187968e-05,
+   "pitchQuadratic": -0.00010130233076827166,
+   "pitchCubic": 6.625808735161595e-05
+  },
+  {
+   "id": "verbatim-dvd-plus-r-azo-43498",
+   "displayName": "威宝 DVD+R AZO (43498)",
+   "totalSectors": 2295104,
+   "usableSectors": 2295104,
+   "innerRadiusMm": 23.954070288547207,
+   "outerRadiusMm": 57.981456053451275,
+   "channelBitLengthNm": 133.3,
+   "pitchLinear": -1.1055153059816393e-05,
+   "pitchQuadratic": -1.7233535436312236e-06,
+   "pitchCubic": 5.55123860136712e-06
+  },
+  {
+   "id": "arita-dvd-plus-r-f16",
+   "displayName": "徕德 ARITA DVD+R (RITEK-F16-01)",
+   "totalSectors": 2295104,
+   "usableSectors": 2295104,
+   "innerRadiusMm": 23.961390747478745,
+   "outerRadiusMm": 58.05595857145594,
+   "channelBitLengthNm": 133.3,
+   "pitchLinear": -4.654344089021281e-06,
+   "pitchQuadratic": 1.1485827810121039e-05,
+   "pitchCubic": -8.592250715220095e-06
+  },
+  {
+   "id": "verbatim-dvd-plus-r-ze4302",
+   "displayName": "威宝 DVD+R 紫盒 (MCC-004-00)",
+   "totalSectors": 2295104,
+   "usableSectors": 2295104,
+   "innerRadiusMm": 23.951609168781605,
+   "outerRadiusMm": 57.97877301487387,
+   "channelBitLengthNm": 133.3,
+   "pitchLinear": -2.079565843497247e-05,
+   "pitchQuadratic": 1.9995050236783982e-05,
+   "pitchCubic": -8.292511347519892e-06
+  },
+  {
+   "id": "philips-dvd-plus-r-6849",
+   "displayName": "PHILIPS DVD+R (CSMWP03-6849)",
+   "totalSectors": 2295104,
+   "usableSectors": 2295104,
+   "innerRadiusMm": 23.908301803322303,
+   "outerRadiusMm": 57.962540424538744,
+   "channelBitLengthNm": 133.3,
+   "pitchLinear": -3.209241927583418e-05,
+   "pitchQuadratic": 3.09241816824692e-05,
+   "pitchCubic": -7.829975978652599e-06
+  },
+  {
+   "id": "hp-dvd-plus-r-cmcmag-m01-5001",
+   "displayName": "惠普 DVD+R 16x (CMC MAG-M01-00 / 5001)",
+   "totalSectors": 2295104,
+   "usableSectors": 2295104,
+   "innerRadiusMm": 23.90648669437204,
+   "outerRadiusMm": 57.961782720315824,
+   "channelBitLengthNm": 133.3,
+   "pitchLinear": -5.218178874270669e-05,
+   "pitchQuadratic": 7.357593390567762e-05,
+   "pitchCubic": -3.540257795402445e-05
+  },
+  {
+   "id": "banana-dvd-plus-r-16x",
+   "displayName": "香蕉 DVD+R 16x (MCC 004-00)",
+   "totalSectors": 2295104,
+   "usableSectors": 2295104,
+   "innerRadiusMm": 24.098021857879267,
+   "outerRadiusMm": 58.02561744070519,
+   "channelBitLengthNm": 133.3,
+   "pitchLinear": -4.308253807032049e-08,
+   "pitchQuadratic": 8.712717542617487e-08,
+   "pitchCubic": -5.4362018597712174e-08
+  },
+  {
+   "id": "sony-dvd-plus-r-16x",
+   "displayName": "SONY DVD+R 16X (SONY-D21-00)",
+   "totalSectors": 2295104,
+   "usableSectors": 2295104,
+   "innerRadiusMm": 23.933879893109697,
+   "outerRadiusMm": 57.957884267199745,
+   "channelBitLengthNm": 133.3,
+   "pitchLinear": 3.0133964007494058e-05,
+   "pitchQuadratic": -7.447423575670042e-05,
+   "pitchCubic": 5.376838738985465e-05
+  },
+  {
+   "id": "lenovo-thinkplus-dvd-plus-r-1239",
+   "displayName": "联想 thinkplus DVD+R (CMC MAG-M01-00)",
+   "totalSectors": 2295104,
+   "usableSectors": 2295104,
+   "innerRadiusMm": 24.15778319264555,
+   "outerRadiusMm": 57.881046466963696,
+   "channelBitLengthNm": 133.3,
+   "pitchLinear": -9.040566077415117e-05,
+   "pitchQuadratic": 7.139518501858615e-05,
+   "pitchCubic": -1.0428625768137902e-05
+  },
+  {
+   "id": "verbatim-dvd-rw-43284-43285",
+   "displayName": "威宝 DVD-RW (43284 / 43285)",
+   "totalSectors": 2297888,
+   "usableSectors": 2297888,
+   "innerRadiusMm": 23.987195309256087,
+   "outerRadiusMm": 57.96147511900821,
+   "channelBitLengthNm": 133.3,
+   "pitchLinear": -6.895292187853084e-05,
+   "pitchQuadratic": 0.00011961924687769748,
+   "pitchCubic": -7.110501507157955e-05
+  },
+  {
+   "id": "verbatim-dvd-plus-rw-94520-95043",
+   "displayName": "威宝 DVD+RW (94520 / 95043)",
+   "totalSectors": 2295104,
+   "usableSectors": 2295104,
+   "innerRadiusMm": 23.980218014466367,
+   "outerRadiusMm": 57.992242964473164,
+   "channelBitLengthNm": 133.3,
+   "pitchLinear": -1.1634886202119528e-05,
+   "pitchQuadratic": -3.3979833896105916e-07,
+   "pitchCubic": 4.091381687648905e-06
+  },
+  {
+   "id": "ritek-dvd-plus-rw-4x",
+   "displayName": "铼德 Excellent X DVD+RW 4×",
+   "totalSectors": 2295104,
+   "usableSectors": 2295104,
+   "innerRadiusMm": 23.94175055849737,
+   "outerRadiusMm": 58.14381800018976,
+   "channelBitLengthNm": 133.3,
+   "pitchLinear": 2.527588772812498e-05,
+   "pitchQuadratic": -6.043471664833591e-06,
+   "pitchCubic": -8.489947530016172e-08
+  },
+  {
+   "id": "verbatim-dvd-plus-rw-ze5852",
+   "displayName": "威宝 DVD+RW 94520 (ZE5852-DVRW-Q47G)",
+   "totalSectors": 2295104,
+   "usableSectors": 2295104,
+   "innerRadiusMm": 23.98134934523504,
+   "outerRadiusMm": 57.992701244921406,
+   "channelBitLengthNm": 133.3,
+   "pitchLinear": -3.0498331834814088e-05,
+   "pitchQuadratic": 3.3756034912398656e-05,
+   "pitchCubic": -1.4861259383674079e-05
+  },
+  {
+   "id": "verbatim-dvd-plus-rw-ze5152",
+   "displayName": "三菱威宝 DVD+RW (ZE5152-DVDRW-Q47G)",
+   "totalSectors": 2295104,
+   "usableSectors": 2295104,
+   "innerRadiusMm": 23.98003980490451,
+   "outerRadiusMm": 57.992082240948,
+   "channelBitLengthNm": 133.3,
+   "pitchLinear": -3.0498331834814088e-05,
+   "pitchQuadratic": 3.3756034912398656e-05,
+   "pitchCubic": -1.4861259383674079e-05
+  },
+  {
+   "id": "dvd-5-80mm",
+   "displayName": "标准 8cm 单层 DVD",
+   "totalSectors": 714544,
+   "usableSectors": 713936,
+   "innerRadiusMm": 24.0,
+   "outerRadiusMm": 38.0,
+   "channelBitLengthNm": 133.3
+  }
+ ],
+ "bluRay": [
+  {
+   "id": "bd-r-sl-25gb",
+   "displayName": "标准 25GB 单层 BD",
+   "totalSectors": 12219392,
+   "usableSectors": 12219392,
+   "innerRadiusMm": 24.0,
+   "outerRadiusMm": 58.0,
+   "invertMapping": false
+  },
+  {
+   "id": "bd-r-ritek-10x",
+   "displayName": "铼德 BD-R 10x",
+   "totalSectors": 12219392,
+   "usableSectors": 12219392,
+   "innerRadiusMm": 23.98822105616562,
+   "outerRadiusMm": 58.023234731100764,
+   "invertMapping": false
+  },
+  {
+   "id": "bd-r-ritek-12x",
+   "displayName": "铼德 BD-R 12x",
+   "totalSectors": 12219392,
+   "usableSectors": 12219392,
+   "innerRadiusMm": 23.98795,
+   "outerRadiusMm": 58.02236,
+   "invertMapping": false
+  },
+  {
+   "id": "bd-r-verbatim-64099",
+   "displayName": "威宝 BD-R (64099)",
+   "totalSectors": 12219392,
+   "usableSectors": 12219392,
+   "innerRadiusMm": 23.987042157339335,
+   "outerRadiusMm": 57.987960341783236,
+   "invertMapping": false
+  },
+  {
+   "id": "bd-r-verbatim-64293",
+   "displayName": "威宝 BD-R (64293)",
+   "totalSectors": 12219392,
+   "usableSectors": 12219392,
+   "innerRadiusMm": 23.987042157339335,
+   "outerRadiusMm": 57.987960341783236,
+   "invertMapping": false
+  },
+  {
+   "id": "ritek-pro-bd-r-br3",
+   "displayName": "铼德 Pro BD-R Excellent (RITEK-BR3-000)",
+   "totalSectors": 12219392,
+   "usableSectors": 12219392,
+   "innerRadiusMm": 23.988051132988176,
+   "outerRadiusMm": 58.02240348485193,
+   "invertMapping": false,
+   "pitchLinear": -6.703172206112702e-07,
+   "pitchQuadratic": -9.70986858204855e-07,
+   "pitchCubic": 1.4918398638176533e-06
+  },
+  {
+   "id": "mkm-bd-r-verbatim-ime",
+   "displayName": "三菱 MKM BD-R 金色 (VERBAT-IMe-000)",
+   "totalSectors": 12219392,
+   "usableSectors": 12219392,
+   "innerRadiusMm": 23.96248943487369,
+   "outerRadiusMm": 57.93219330967629,
+   "invertMapping": false,
+   "pitchLinear": 4.225427908476393e-06,
+   "pitchQuadratic": -1.1183050639163096e-05,
+   "pitchCubic": 8.576857253178661e-06
+  },
+  {
+   "id": "bd-re-verbatim-43614",
+   "displayName": "威宝 BD-RE (43614)",
+   "totalSectors": 12219392,
+   "usableSectors": 12219392,
+   "innerRadiusMm": 23.987215945206195,
+   "outerRadiusMm": 57.9887794672236,
+   "invertMapping": false,
+   "pitchLinear": 9.828857433309327e-06,
+   "pitchQuadratic": -2.23099595737756e-05,
+   "pitchCubic": 1.4515048946969683e-05
+  }
+ ]
+}
